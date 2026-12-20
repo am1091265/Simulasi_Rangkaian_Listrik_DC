@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<!-- saved from url=(0064)file:///C:/Users/HP/Downloads/Simulasi_Rangkaian_Listrik_DC.html -->
+<html lang="id"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi Rangkaian Listrik DC Interaktif</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --yellow: #facc15;
+    --green: #4ade80;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  header {
+    background: var(--panel);
+    padding: 1rem 2rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  header h1 { margin: 0; font-size: 1.3rem; color: var(--accent); }
+  .tabs { display: flex; gap: 0.5rem; }
+  .tab-btn {
+    background: #0f172a;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.2s;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+  }
+  main {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 1.5rem;
+    padding: 1.5rem 2rem;
+    flex: 1;
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .canvas-card, .control-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+  .canvas-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  canvas {
+    width: 100%;
+    max-width: 720px;
+    height: auto;
+    background: #0b1120;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .control-group { margin-bottom: 1.2rem; }
+  .control-group label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    margin-bottom: 0.4rem;
+    color: var(--muted);
+  }
+  .control-group label span { color: var(--text); font-weight: bold; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .switch-btn {
+    width: 100%;
+    padding: 0.7rem;
+    border-radius: 8px;
+    border: none;
+    font-weight: bold;
+    font-size: 0.95rem;
+    cursor: pointer;
+    margin-bottom: 0.8rem;
+    transition: 0.2s;
+  }
+  .switch-on { background: var(--green); color: #052e16; }
+  .switch-off { background: var(--red); color: #450a0a; }
+  .metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .metric-box {
+    background: #0f172a;
+    padding: 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .metric-box .title { font-size: 0.75rem; color: var(--muted); }
+  .metric-box .val { font-size: 1.15rem; font-weight: bold; color: var(--accent); margin-top: 0.2rem; }
+  .note {
+    margin-top: 1rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    background: rgba(56, 189, 248, 0.1);
+    border-left: 3px solid var(--accent);
+    padding: 0.75rem;
+    border-radius: 4px;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ Simulasi Rangkaian Listrik DC</h1>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="setMode('lamp')">1. Rangkaian Campuran (Lampu)</button>
+    <button class="tab-btn" onclick="setMode('maxpower')">2. Transfer Daya Maksimum</button>
+    <button class="tab-btn" onclick="setMode('rc')">3. Transien Kapasitor (RC)</button>
+  </div>
+</header>
+
+<main>
+  <div class="canvas-card">
+    <canvas id="simCanvas" width="720" height="440"></canvas>
+  </div>
+  <div class="control-card" id="controls">
+      <h3 style="margin-top:0">Kontrol Rangkaian Campuran</h3>
+      <button class="switch-btn switch-on" onclick="s1.switchS=!s1.switchS; renderControls();">
+        Sakelar S (Cabang L3): TERTUTUP (ON)
+      </button>
+      <div class="control-group">
+        <label>Tegangan Baterai (V) <span id="v1_val">12 V</span></label>
+        <input type="range" min="6" max="24" step="1" value="12" oninput="s1.V=+this.value; document.getElementById('v1_val').innerText=this.value+' V'">
+      </div>
+      <div class="control-group">
+        <label>Hambatan Tiap Lampu (R) <span id="r1_val">6 Ω</span></label>
+        <input type="range" min="2" max="20" step="1" value="6" oninput="s1.R=+this.value; document.getElementById('r1_val').innerText=this.value+' Ω'">
+      </div>
+      <div class="metrics" id="metricsBox">
+        <div class="metric-box"><div class="title">Arus Total (I1)</div><div class="val">1.33 A</div></div>
+        <div class="metric-box"><div class="title">Hambatan Total</div><div class="val">9.0 Ω</div></div>
+        <div class="metric-box"><div class="title">Daya L1</div><div class="val" style="color:#facc15">10.67 W</div></div>
+        <div class="metric-box"><div class="title">Daya L2</div><div class="val" style="color:#4ade80">2.67 W</div></div>
+      </div>
+      <div class="note">
+        <strong>Penalaran:</strong> Saat Sakelar S dibuka, hambatan paralel naik sehingga arus total turun (L1 meredup), namun tegangan jatuh pada L2 meningkat (L2 makin terang).
+      </div>
+    </div>
+</main>
+
+<script>
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+const controlsDiv = document.getElementById('controls');
+
+let mode = 'lamp';
+let animOffset = 0;
+
+// State Mode 1: Lampu Campuran
+let s1 = { V: 12, R: 6, switchS: true };
+
+// State Mode 2: Transfer Daya
+let s2 = { V: 12, r: 4, RL: 4 };
+
+// State Mode 3: Transien RC
+let s3 = { V: 24, R1: 6, R2: 6, R3: 12, C: 100, switchClosed: false, Vc: 0, time: 0 };
+
+function setMode(newMode) {
+  mode = newMode;
+  document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+    btn.classList.toggle('active',
+      (idx === 0 && mode === 'lamp') ||
+      (idx === 1 && mode === 'maxpower') ||
+      (idx === 2 && mode === 'rc')
+    );
+  });
+  renderControls();
+}
+
+function renderControls() {
+  if (mode === 'lamp') {
+    controlsDiv.innerHTML = `
+      <h3 style="margin-top:0">Kontrol Rangkaian Campuran</h3>
+      <button class="switch-btn ${s1.switchS ? 'switch-on' : 'switch-off'}" onclick="s1.switchS=!s1.switchS; renderControls();">
+        Sakelar S (Cabang L3): ${s1.switchS ? 'TERTUTUP (ON)' : 'TERBUKA (OFF)'}
+      </button>
+      <div class="control-group">
+        <label>Tegangan Baterai (V) <span id="v1_val">${s1.V} V</span></label>
+        <input type="range" min="6" max="24" step="1" value="${s1.V}" oninput="s1.V=+this.value; document.getElementById('v1_val').innerText=this.value+' V'">
+      </div>
+      <div class="control-group">
+        <label>Hambatan Tiap Lampu (R) <span id="r1_val">${s1.R} Ω</span></label>
+        <input type="range" min="2" max="20" step="1" value="${s1.R}" oninput="s1.R=+this.value; document.getElementById('r1_val').innerText=this.value+' Ω'">
+      </div>
+      <div class="metrics" id="metricsBox"></div>
+      <div class="note">
+        <strong>Penalaran:</strong> Saat Sakelar S dibuka, hambatan paralel naik sehingga arus total turun (L1 meredup), namun tegangan jatuh pada L2 meningkat (L2 makin terang).
+      </div>
+    `;
+  } else if (mode === 'maxpower') {
+    controlsDiv.innerHTML = `
+      <h3 style="margin-top:0">Kontrol Transfer Daya</h3>
+      <div class="control-group">
+        <label>Tegangan Sumber (V) <span id="v2_val">${s2.V} V</span></label>
+        <input type="range" min="6" max="24" step="1" value="${s2.V}" oninput="s2.V=+this.value; document.getElementById('v2_val').innerText=this.value+' V'">
+      </div>
+      <div class="control-group">
+        <label>Hambatan Dalam (r) <span id="r2_val">${s2.r} Ω</span></label>
+        <input type="range" min="1" max="10" step="1" value="${s2.r}" oninput="s2.r=+this.value; document.getElementById('r2_val').innerText=this.value+' Ω'">
+      </div>
+      <div class="control-group">
+        <label>Hambatan Beban (RL) <span id="rl2_val">${s2.RL} Ω</span></label>
+        <input type="range" min="0.5" max="15" step="0.5" value="${s2.RL}" oninput="s2.RL=+this.value; document.getElementById('rl2_val').innerText=this.value+' Ω'">
+      </div>
+      <div class="metrics" id="metricsBox"></div>
+      <div class="note">
+        <strong>Penalaran:</strong> Daya pada beban mencapai puncak maksimum tepat ketika nilai hambatan beban sama dengan hambatan dalam sumber (RL = r).
+      </div>
+    `;
+  } else if (mode === 'rc') {
+    controlsDiv.innerHTML = `
+      <h3 style="margin-top:0">Kontrol Transien RC</h3>
+      <button class="switch-btn ${s3.switchClosed ? 'switch-on' : 'switch-off'}" onclick="s3.switchClosed=!s3.switchClosed; renderControls();">
+        Sakelar Sumber: ${s3.switchClosed ? 'TERTUTUP (Mengisi)' : 'TERBUKA (Melepas)'}
+      </button>
+      <button class="switch-btn" style="background:#334155; color:#fff;" onclick="s3.Vc=0; s3.time=0;">
+        Reset Kapasitor (0 V)
+      </button>
+      <div class="control-group">
+        <label>Tegangan Sumber (V) <span id="v3_val">${s3.V} V</span></label>
+        <input type="range" min="12" max="36" step="2" value="${s3.V}" oninput="s3.V=+this.value; document.getElementById('v3_val').innerText=this.value+' V'">
+      </div>
+      <div class="control-group">
+        <label>Kapasitansi (C) <span id="c3_val">${s3.C} μF</span></label>
+        <input type="range" min="50" max="500" step="50" value="${s3.C}" oninput="s3.C=+this.value; document.getElementById('c3_val').innerText=this.value+' μF'">
+      </div>
+      <div class="metrics" id="metricsBox"></div>
+      <div class="note">
+        <strong>Penalaran:</strong> Saat t = 0+ kapasitor kosong bertindak seperti kawat hubung singkat (I3 maksimum). Saat penuh (t → ∞), kapasitor memblokir arus DC (I3 = 0 A).
+      </div>
+    `;
+  }
+}
+
+function drawWire(x1, y1, x2, y2, active=true) {
+  ctx.strokeStyle = active ? '#38bdf8' : '#475569';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function drawCurrentDots(points, speed) {
+  if (Math.abs(speed) < 0.01) return;
+  ctx.fillStyle = '#facc15';
+  const step = 28;
+  for (let i = 0; i < points.length - 1; i++) {
+    let p1 = points[i], p2 = points[i+1];
+    let dx = p2.x - p1.x, dy = p2.y - p1.y;
+    let dist = Math.hypot(dx, dy);
+    let ux = dx / dist, uy = dy / dist;
+    let start = (animOffset * speed * 15) % step;
+    if (start < 0) start += step;
+    for (let d = start; d < dist; d += step) {
+      ctx.beginPath();
+      ctx.arc(p1.x + ux * d, p1.y + uy * d, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function drawBattery(x, y, label) {
+  ctx.fillStyle = '#0b1120';
+  ctx.fillRect(x - 20, y - 25, 40, 50);
+  ctx.strokeStyle = '#f8fafc';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x - 16, y - 10); ctx.lineTo(x + 16, y - 10);
+  ctx.moveTo(x - 8, y + 10); ctx.lineTo(x + 8, y + 10);
+  ctx.stroke();
+  ctx.fillStyle = '#facc15';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.fillText('+', x - 26, y - 6);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillText(label, x - 55, y + 5);
+}
+
+function drawBulb(x, y, power, maxP, label) {
+  let brightness = Math.min(1, power / maxP);
+  if (brightness > 0.02) {
+    let grad = ctx.createRadialGradient(x, y, 5, x, y, 45 * brightness + 10);
+    grad.addColorStop(0, `rgba(250, 204, 21, ${0.8 * brightness})`);
+    grad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, 55, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = brightness > 0.02 ? `rgba(250, 204, 21, ${0.25 + 0.75 * brightness})` : '#1e293b';
+  ctx.strokeStyle = '#f8fafc';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(x, y, 18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(label, x + 24, y - 4);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '11px sans-serif';
+  ctx.fillText(power.toFixed(1) + ' W', x + 24, y + 12);
+}
+
+function drawResistor(x, y, horizontal, label, valText) {
+  ctx.fillStyle = '#0b1120';
+  if (horizontal) ctx.fillRect(x - 30, y - 12, 60, 24);
+  else ctx.fillRect(x - 12, y - 30, 24, 60);
+
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  if (horizontal) {
+    ctx.moveTo(x - 30, y);
+    for (let i = 0; i < 6; i++) {
+      ctx.lineTo(x - 25 + i * 10, y + (i % 2 === 0 ? -9 : 9));
+    }
+    ctx.lineTo(x + 30, y);
+  } else {
+    ctx.moveTo(x, y - 30);
+    for (let i = 0; i < 6; i++) {
+      ctx.lineTo(x + (i % 2 === 0 ? -9 : 9), y - 25 + i * 10);
+    }
+    ctx.lineTo(x, y + 30);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 12px sans-serif';
+  if (horizontal) {
+    ctx.fillText(label + ' (' + valText + ')', x - 28, y - 16);
+  } else {
+    ctx.fillText(label, x + 16, y - 4);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px sans-serif';
+    ctx.fillText(valText, x + 16, y + 11);
+  }
+}
+
+function updateAndDraw(dt) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  animOffset += dt;
+
+  if (mode === 'lamp') {
+    let Rp = s1.switchS ? s1.R / 2 : s1.R;
+    let Rtot = s1.R + Rp;
+    let Itot = s1.V / Rtot;
+    let V1 = Itot * s1.R;
+    let Vp = s1.V - V1;
+    let I2 = Vp / s1.R;
+    let I3 = s1.switchS ? Vp / s1.R : 0;
+
+    let P1 = Itot * V1;
+    let P2 = I2 * Vp;
+    let P3 = I3 * Vp;
+    let maxP = (s1.V * s1.V) / (2 * s1.R);
+
+    // Wires
+    drawWire(120, 80, 120, 360);
+    drawWire(120, 80, 420, 80);
+    drawWire(420, 80, 420, 360);
+    drawWire(120, 360, 420, 360);
+
+    // Branch L3
+    drawWire(420, 80, 580, 80, s1.switchS);
+    drawWire(580, 80, 580, 360, s1.switchS);
+    drawWire(420, 360, 580, 360, s1.switchS);
+
+    // Current dots
+    drawCurrentDots([{x:120,y:360},{x:120,y:80},{x:420,y:80}], Itot * 0.6);
+    drawCurrentDots([{x:420,y:80},{x:420,y:360},{x:120,y:360}], I2 * 0.6);
+    if (s1.switchS) {
+      drawCurrentDots([{x:420,y:80},{x:580,y:80},{x:580,y:360},{x:420,y:360}], I3 * 0.6);
+    }
+
+    drawBattery(120, 220, s1.V + ' V');
+    drawBulb(270, 80, P1, maxP, 'L1');
+    drawBulb(420, 220, P2, maxP, 'L2');
+    drawBulb(580, 220, P3, maxP, 'L3');
+
+    // Switch S visual
+    ctx.fillStyle = '#0b1120';
+    ctx.fillRect(480, 65, 45, 30);
+    ctx.strokeStyle = s1.switchS ? '#4ade80' : '#f87171';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(482, 80);
+    if (s1.switchS) ctx.lineTo(522, 80);
+    else ctx.lineTo(518, 62);
+    ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('Sakelar S', 478, 55);
+
+    const mBox = document.getElementById('metricsBox');
+    if (mBox) {
+      mBox.innerHTML = `
+        <div class="metric-box"><div class="title">Arus Total (I1)</div><div class="val">${Itot.toFixed(2)} A</div></div>
+        <div class="metric-box"><div class="title">Hambatan Total</div><div class="val">${Rtot.toFixed(1)} Ω</div></div>
+        <div class="metric-box"><div class="title">Daya L1</div><div class="val" style="color:#facc15">${P1.toFixed(2)} W</div></div>
+        <div class="metric-box"><div class="title">Daya L2</div><div class="val" style="color:#4ade80">${P2.toFixed(2)} W</div></div>
+      `;
+    }
+  } else if (mode === 'maxpower') {
+    let I = s2.V / (s2.r + s2.RL);
+    let VL = I * s2.RL;
+    let PL = I * VL;
+    let Pmax = (s2.V * s2.V) / (4 * s2.r);
+
+    // Circuit left side
+    drawWire(80, 90, 80, 350);
+    drawWire(80, 90, 310, 90);
+    drawWire(310, 90, 310, 350);
+    drawWire(80, 350, 310, 350);
+
+    drawCurrentDots([{x:80,y:350},{x:80,y:90},{x:310,y:90},{x:310,y:350},{x:80,y:350}], I * 0.5);
+
+    drawBattery(80, 220, s2.V + ' V');
+    drawResistor(195, 90, true, 'r', s2.r + ' Ω');
+    drawResistor(310, 220, false, 'RL', s2.RL + ' Ω');
+
+    // Graph on right side
+    let gx = 400, gy = 330, gw = 280, gh = 220;
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy - gh); ctx.lineTo(gx, gy); ctx.lineTo(gx + gw, gy);
+    ctx.stroke();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('Daya Beban PL (Watt)', gx, gy - gh - 8);
+    ctx.fillText('Hambatan RL (Ω)', gx + gw - 85, gy + 18);
+
+    // Plot curve
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let rVal = 0.2; rVal <= 15; rVal += 0.2) {
+      let iTmp = s2.V / (s2.r + rVal);
+      let pTmp = iTmp * iTmp * rVal;
+      let px = gx + (rVal / 15) * gw;
+      let py = gy - (pTmp / (Pmax * 1.15)) * gh;
+      if (rVal === 0.2) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Current point
+    let curX = gx + (s2.RL / 15) * gw;
+    let curY = gy - (PL / (Pmax * 1.15)) * gh;
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(curX, curY, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Optimal marker
+    let optX = gx + (s2.r / 15) * gw;
+    ctx.strokeStyle = 'rgba(74, 222, 128, 0.5)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(optX, gy); ctx.lineTo(optX, gy - gh);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const mBox = document.getElementById('metricsBox');
+    if (mBox) {
+      mBox.innerHTML = `
+        <div class="metric-box"><div class="title">Arus (I)</div><div class="val">${I.toFixed(2)} A</div></div>
+        <div class="metric-box"><div class="title">Tegangan Beban</div><div class="val">${VL.toFixed(2)} V</div></div>
+        <div class="metric-box"><div class="title">Daya Beban (PL)</div><div class="val" style="color:#facc15">${PL.toFixed(2)} W</div></div>
+        <div class="metric-box"><div class="title">Daya Maksimum</div><div class="val" style="color:#4ade80">${Pmax.toFixed(2)} W</div></div>
+      `;
+    }
+  } else if (mode === 'rc') {
+    // Equivalent Thevenin seen by C when switch closed vs open
+    let I1 = 0, I2 = 0, I3 = 0;
+    if (s3.switchClosed) {
+      // Node voltage Vnode: (V - Vnode)/R1 = Vnode/R2 + (Vnode - Vc)/R3
+      let G1 = 1/s3.R1, G2 = 1/s3.R2, G3 = 1/s3.R3;
+      let Vnode = (s3.V * G1 + s3.Vc * G3) / (G1 + G2 + G3);
+      I1 = (s3.V - Vnode) / s3.R1;
+      I2 = Vnode / s3.R2;
+      I3 = (Vnode - s3.Vc) / s3.R3;
+      // Update Vc
+      let dVc = (I3 / (s3.C * 1e-6)) * dt * 0.002; // scaled time for visual clarity
+      s3.Vc += dVc;
+    } else {
+      // Discharge through R3 + R2
+      I1 = 0;
+      I3 = -s3.Vc / (s3.R3 + s3.R2);
+      I2 = -I3;
+      let dVc = (I3 / (s3.C * 1e-6)) * dt * 0.002;
+      s3.Vc = Math.max(0, s3.Vc + dVc);
+    }
+
+    drawWire(100, 80, 100, 360, s3.switchClosed);
+    drawWire(100, 80, 380, 80, s3.switchClosed);
+    drawWire(380, 80, 380, 360);
+    drawWire(100, 360, 380, 360, s3.switchClosed);
+
+    drawWire(380, 80, 580, 80);
+    drawWire(580, 80, 580, 360);
+    drawWire(380, 360, 580, 360);
+
+    if (s3.switchClosed) {
+      drawCurrentDots([{x:100,y:360},{x:100,y:80},{x:380,y:80}], I1 * 0.5);
+      drawCurrentDots([{x:380,y:80},{x:380,y:360},{x:100,y:360}], I2 * 0.5);
+      drawCurrentDots([{x:380,y:80},{x:580,y:80},{x:580,y:360},{x:380,y:360}], I3 * 0.5);
+    } else if (s3.Vc > 0.05) {
+      drawCurrentDots([{x:580,y:360},{x:580,y:80},{x:380,y:80},{x:380,y:360},{x:580,y:360}], Math.abs(I3) * 0.5);
+    }
+
+    drawBattery(100, 220, s3.V + ' V');
+    drawResistor(250, 80, true, 'R1', s3.R1 + ' Ω');
+    drawResistor(380, 220, false, 'R2', s3.R2 + ' Ω');
+    drawResistor(580, 150, false, 'R3', s3.R3 + ' Ω');
+
+    // Capacitor visual
+    ctx.fillStyle = '#0b1120';
+    ctx.fillRect(555, 255, 50, 30);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(562, 263); ctx.lineTo(598, 263);
+    ctx.moveTo(562, 277); ctx.lineTo(598, 277);
+    ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('C (' + s3.C + 'μF)', 608, 268);
+    ctx.fillStyle = '#4ade80';
+    ctx.fillText('Vc: ' + s3.Vc.toFixed(1) + 'V', 608, 284);
+
+    // Switch visual on R1 branch
+    ctx.fillStyle = '#0b1120';
+    ctx.fillRect(145, 65, 45, 30);
+    ctx.strokeStyle = s3.switchClosed ? '#4ade80' : '#f87171';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(147, 80);
+    if (s3.switchClosed) ctx.lineTo(187, 80);
+    else ctx.lineTo(183, 62);
+    ctx.stroke();
+
+    const mBox = document.getElementById('metricsBox');
+    if (mBox) {
+      mBox.innerHTML = `
+        <div class="metric-box"><div class="title">Arus R1 (I1)</div><div class="val">${I1.toFixed(2)} A</div></div>
+        <div class="metric-box"><div class="title">Arus R2 (I2)</div><div class="val">${I2.toFixed(2)} A</div></div>
+        <div class="metric-box"><div class="title">Arus Cabang C (I3)</div><div class="val" style="color:#facc15">${I3.toFixed(2)} A</div></div>
+        <div class="metric-box"><div class="title">Tegangan Kapasitor</div><div class="val" style="color:#4ade80">${s3.Vc.toFixed(2)} V</div></div>
+      `;
+    }
+  }
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  let dt = (now - lastTime) / 1000;
+  lastTime = now;
+  updateAndDraw(dt);
+  requestAnimationFrame(loop);
+}
+
+renderControls();
+requestAnimationFrame(loop);
+</script>
+
+
+</body></html>
